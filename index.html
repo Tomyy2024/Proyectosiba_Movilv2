@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="SIBA — Sistema Integral de Bonificaciones Agrícolas. Gestión de bonificaciones por equipo, trabajadores, reportes y auditoría. Funciona sin internet.">
+<meta name="theme-color" content="#13301F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SIBA">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>SIBA — Bonificaciones Agrícolas</title>
+<style>
+/* ===== RESET & TOKENS ===== */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --pri:#2E7D4F;--pri-dark:#1C5A36;--pri-light:#E7F3EC;
+  --green:#2E9E6B;--green-bg:#E6F5EC;--red:#D64550;--red-bg:#FDEBEC;
+  --amber:#C98A2D;--amber-bg:#FBF3E3;
+  --ink:#1F2A37;--muted:#6B7A90;--line:#E4E9F0;--bg:#F3F6FA;--card:#FFFFFF;
+  --radius:14px;--shadow:0 1px 3px rgba(20,40,70,.08),0 8px 24px rgba(20,40,70,.06);
+  --nav-h:62px;--header-h:54px;--safe-b:env(safe-area-inset-bottom,0px)
+}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45;overflow:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px 12px;outline:none;background:#fff;width:100%;transition:border .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(46,125,79,.14)}
+::placeholder{color:#9AA8B8}
+.hidden{display:none!important}
+.file-hidden{position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
+/* ===== LOGIN ===== */
+#loginScreen{position:fixed;inset:0;background:#0F2A1B;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.login-card{width:100%;max-width:420px;background:#fff;border-radius:18px;padding:36px 32px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.login-logo{width:64px;height:64px;border-radius:16px;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 14px;box-shadow:0 8px 20px rgba(46,125,79,.4)}
+.login-title{font-size:22px;font-weight:800;text-align:center;color:#13301F}
+.login-sub{font-size:12.5px;color:var(--muted);text-align:center;margin:4px 0 20px}
+.login-label{display:block;font-size:12px;font-weight:700;color:#33475B;margin:13px 0 6px}
+.login-row{display:flex;gap:8px}
+.login-row .login-input{flex:1}
+.login-hint{margin-top:18px;padding:12px;background:var(--pri-light);border-radius:10px;font-size:12px;color:#1C5A36;text-align:center}
+.login-hint b{display:block;margin-bottom:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:12px 16px;font-size:14.5px;font-weight:700;transition:transform .08s,box-shadow .15s,opacity .15s;user-select:none}
+.btn:active{transform:scale(.97)}
+.btn-pri{background:var(--pri);color:#fff;box-shadow:0 6px 16px rgba(46,125,79,.35)}
+.btn-pri:hover{background:#2a7249}
+.btn-green{background:var(--green);color:#fff;box-shadow:0 6px 16px rgba(46,158,107,.35)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-ghost{background:#EEF2F7;color:#33475B}
+.btn-outline{background:#fff;border:1.5px solid var(--line);color:#33475B}
+.btn-block{width:100%;margin-top:6px}
+.btn-sm{padding:7px 11px;font-size:12.5px;border-radius:8px}
+.btn:disabled{opacity:.5;pointer-events:none}
+/* ===== APP SHELL ===== */
+#app{display:none;height:100dvh;flex-direction:column}
+#app.show{display:flex}
+.app-header{height:var(--header-h);background:#13301F;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 14px;flex-shrink:0;position:relative;z-index:5}
+.app-header h1{font-size:16.5px;font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.header-user{display:flex;align-items:center;gap:8px;font-size:12px;color:#C8D6E2}
+.header-user .role-badge{background:rgba(255,255,255,.14);padding:3px 8px;border-radius:20px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.header-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;background:rgba(255,255,255,.1);position:relative}
+.icon-btn .badge{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;font-size:10px;font-weight:800;min-width:17px;height:17px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.sync-banner{background:var(--pri-light);color:var(--pri-dark);font-size:12px;font-weight:600;padding:8px 14px;text-align:center}
+.sync-banner.ok{background:var(--green-bg);color:var(--green)}
+.sync-banner.err{background:var(--red-bg);color:var(--red)}
+.sync-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.14);color:#C8D6E2;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.sync-chip.ok{background:rgba(46,158,107,.25);color:#7EE0B0}
+.sync-chip.off{background:rgba(255,255,255,.14);color:#C8D6E2}
+.net-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;transition:background .25s,color .25s;border:1px solid transparent}
+.net-chip.on{background:rgba(46,158,107,.25);color:#7EE0B0;border-color:rgba(46,158,107,.35)}
+.net-chip.off{background:rgba(235,87,87,.22);color:#FF8A8A;border-color:rgba(235,87,87,.35)}
+.net-chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;flex:0 0 auto}
+.sync-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.sync-head{display:flex;align-items:center;gap:10px}
+.sync-ico{width:38px;height:38px;border-radius:10px;background:var(--pri-light);display:flex;align-items:center;justify-content:center;font-size:18px}
+.sync-title{font-weight:700;font-size:13.5px}
+.sync-sub{font-size:11.5px;color:var(--muted)}
+.sync-stats{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.sync-stat{flex:1;min-width:90px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.sync-stat span{display:block;font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.sync-stat b{font-size:12px;color:var(--text);display:block;margin-top:2px}
+/* content area */
+.app-main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px calc(var(--nav-h) + 24px + var(--safe-b));-webkit-overflow-scrolling:touch}
+.view{display:none;animation:fadeUp .22s ease}
+.view.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* bottom nav */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:calc(var(--nav-h) + var(--safe-b));background:#fff;border-top:1px solid var(--line);display:flex;z-index:50;padding-bottom:var(--safe-b)}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:10px;font-weight:600}
+.nav-item .ico{font-size:21px;line-height:1}
+.nav-item.active{color:var(--pri)}
+.nav-item.active .ico{transform:translateY(-1px)}
+/* ===== COMPONENTS ===== */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.card-title{font-size:15px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card-title .sub{font-size:11.5px;color:var(--muted);font-weight:600}
+.kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 15px;position:relative;overflow:hidden}
+.kpi .k-label{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.kpi .k-value{font-size:23px;font-weight:800;margin-top:3px;line-height:1.1}
+.kpi .k-trend{font-size:11px;margin-top:4px;font-weight:600}
+.kpi.k-green .k-value{color:var(--green)}.kpi.k-red .k-value{color:var(--red)}.kpi.k-amber .k-value{color:var(--amber)}.kpi.k-pri .k-value{color:var(--pri)}
+.list-row{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #F0F3F8}
+.list-row:last-child{border-bottom:none}
+.avatar{width:40px;height:40px;border-radius:11px;background:var(--pri-light);color:var(--pri-dark);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0}
+.avatar.g{background:var(--green-bg);color:var(--green)}.avatar.a{background:var(--amber-bg);color:var(--amber)}.avatar.r{background:var(--red-bg);color:var(--red)}
+.row-main{flex:1;min-width:0}
+.row-title{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-sub{font-size:11.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-right{text-align:right;flex-shrink:0}
+.row-price{font-size:14px;font-weight:800}
+.row-price.small{font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:700}
+.chip-green{background:var(--green-bg);color:var(--green)}.chip-red{background:var(--red-bg);color:var(--red)}.chip-amber{background:var(--amber-bg);color:var(--amber)}.chip-pri{background:var(--pri-light);color:var(--pri-dark)}.chip-gray{background:#EEF2F7;color:#5A6B80}.chip-blue{background:#E3EEFA;color:#1B6BB8}
+.search-bar{display:flex;gap:8px;margin:10px 0}
+.search-bar input{flex:1}
+.search-bar select{max-width:150px}
+.search-bar .btn{flex-shrink:0}
+/* Estilos de importación CSV/Excel */
+.imp-kpis{display:flex;gap:10px;margin:14px 0}
+.imp-kpi{flex:1;text-align:center;padding:12px 8px;border-radius:14px;background:#F5F7FA}
+.imp-kpi b{display:block;font-size:26px;line-height:1.1}
+.imp-kpi span{font-size:11.5px;color:var(--muted);font-weight:600}
+.imp-kpi.ok b{color:#1D9E6F}
+.imp-kpi.warn b{color:#E7A23C}
+.imp-title{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:12px 0 6px}
+.imp-note{font-size:12.5px;padding:10px 12px;border-radius:12px;margin:8px 0;background:#E9F7F0;color:#1D6B4F}
+.imp-omits{max-height:130px;overflow-y:auto}
+.imp-omit{font-size:12px;padding:6px 10px;border-radius:8px;background:#FEF3E2;color:#8A5A12;margin-bottom:5px}
+.imp-imports{max-height:150px;overflow-y:auto}
+.imp-item{font-size:12.5px;padding:6px 10px;border-radius:8px;background:#F5F7FA;margin-bottom:5px}
+.section-label{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:16px 0 8px}
+.empty-state{text-align:center;padding:34px 18px;color:var(--muted)}
+.empty-state .e-ico{font-size:40px;margin-bottom:10px;opacity:.6}
+.empty-state p{font-size:13px}
+/* tabs de gestión */
+.gest-tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+.gest-tab{padding:8px 14px;border-radius:20px;background:#fff;border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.gest-tab.active{background:var(--pri);color:#fff;border-color:var(--pri)}
+.gest-pane{display:none}
+.gest-pane.active{display:block;animation:fadeUp .2s ease}
+/* tables */
+.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+table.tbl{width:100%;border-collapse:collapse;min-width:560px;background:#fff}
+.tbl th{background:#F6F8FB;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px 12px;border-bottom:1px solid #F0F3F8;font-size:13px;vertical-align:middle;white-space:nowrap}
+.tbl tr:last-child td{border-bottom:none}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .tipo-chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:14px;font-size:10.5px;font-weight:700}
+/* formulario bonificación */
+.bono-form{display:flex;flex-direction:column;gap:14px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.form-grid .full{grid-column:1/-1}
+.field label{display:block;font-size:11.5px;font-weight:700;color:#33475B;margin-bottom:5px}
+.field .hint{font-size:10.5px;color:var(--muted);font-weight:500;margin-top:3px}
+.worker-pick{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.worker-pick-head{display:flex;gap:8px;padding:10px;border-bottom:1px solid var(--line);align-items:center}
+.worker-pick-head input{flex:1}
+.worker-list{max-height:300px;overflow-y:auto}
+.worker-opt{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #F0F3F8;cursor:pointer}
+.worker-opt:last-child{border-bottom:none}
+.worker-opt:active{background:var(--pri-light)}
+.worker-opt input{width:18px;height:18px;accent-color:var(--pri);flex-shrink:0}
+.worker-opt .w-name{flex:1;font-size:13px;font-weight:600}
+.worker-opt .w-code{font-size:10.5px;color:var(--muted)}
+.worker-opt.sel{background:var(--pri-light)}
+.select-all-row{display:flex;gap:8px;padding:9px 12px;border-bottom:1px solid #F0F3F8;background:#FAFCFB;align-items:center}
+.select-all-row label{flex:1;font-size:12.5px;font-weight:700;color:var(--pri-dark);display:flex;align-items:center;gap:8px;cursor:pointer}
+.select-all-row input{width:18px;height:18px;accent-color:var(--pri)}
+.bono-resumen{background:var(--pri-light);border-radius:12px;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bono-resumen .lbl{font-size:11.5px;color:var(--pri-dark);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.bono-resumen .val{font-size:20px;font-weight:800;color:var(--pri-dark)}
+/* chart */
+.chart-box{height:220px;position:relative}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:200px;padding-top:8px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bar-fill{width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:var(--pri);min-height:3px;transition:height .4s ease}
+.bar-col.zero .bar-fill{background:#E4E9F0}
+.bar-val{font-size:10px;font-weight:800;color:var(--ink)}
+.bar-lab{font-size:9.5px;color:var(--muted);font-weight:600}
+/* period tabs */
+.period-tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+.period-tab{padding:7px 14px;border-radius:20px;background:#fff;border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.period-tab.active{background:var(--pri);color:#fff;border-color:var(--pri)}
+.date-filter{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap;align-items:center}
+.date-filter .date-inputs{display:flex;gap:5px;align-items:center;margin-left:2px}
+.date-filter input[type=date]{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:11.5px;font-weight:600;color:#33475B;background:#fff;max-width:140px}
+/* detalle bono */
+.bono-detail-head{background:var(--pri-light);border-radius:12px;padding:14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bono-detail-head .bd-id{font-size:12px;color:var(--pri-dark);font-weight:800}
+.bono-detail-head .bd-total{font-size:20px;font-weight:800;color:var(--pri-dark)}
+/* modal */
+.modal-back{position:fixed;inset:0;background:rgba(15,42,27,.55);z-index:200;display:flex;align-items:flex-end;justify-content:center}
+.modal-back.center{align-items:center}
+.modal{background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;max-height:92dvh;overflow-y:auto;padding:20px 18px calc(18px + var(--safe-b));animation:slideUp .25s ease}
+.modal-back.center .modal{border-radius:18px;max-height:86dvh}
+@keyframes slideUp{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+.modal-title{font-size:17px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.modal-close{width:30px;height:30px;border-radius:8px;background:#EEF2F7;display:flex;align-items:center;justify-content:center;font-size:15px;color:#5A6B80}
+.form-actions{display:flex;gap:10px;margin-top:18px}
+.form-actions .btn{flex:1}
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 22px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:#13301F;color:#fff;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:300;max-width:88%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:var(--red)}
+#toast.ok{background:var(--green)}
+/* fab */
+.fab{position:fixed;right:16px;bottom:calc(var(--nav-h) + 18px + var(--safe-b));width:54px;height:54px;border-radius:50%;background:var(--pri);color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(46,125,79,.45);z-index:40}
+.fab:active{transform:scale(.92)}
+/* loading */
+#splash{position:fixed;inset:0;background:#0F2A1B;z-index:1500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .4s}
+#splash.off{opacity:0;pointer-events:none}
+.splash-logo{width:76px;height:76px;border-radius:20px;background:var(--pri);display:flex;align-items:center;justify-content:center;font-size:38px;color:#fff;box-shadow:0 12px 34px rgba(46,125,79,.5);animation:pulse 1.6s ease infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.splash-text{color:#C8D6E2;font-size:13px;font-weight:600;letter-spacing:.5px}
+.spinner{width:26px;height:26px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(min-width:720px){
+  .kpi-grid{grid-template-columns:repeat(4,1fr)}
+  .bono-form{max-width:560px;margin:0 auto}
+}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-logo">🌱</div>
+  <div class="splash-text">SIBA · Bonificaciones Agrícolas</div>
+  <div class="spinner"></div>
+</div>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="hidden">
+  <div class="login-card">
+    <div class="login-logo">🌱</div>
+    <div class="login-title">SIBA</div>
+    <div class="login-sub">Sistema Integral de Bonificaciones Agrícolas</div>
+    <label class="login-label">Usuario</label>
+    <input id="loginUser" class="login-input" placeholder="Nombre de usuario" autocomplete="username">
+    <label class="login-label">Contraseña</label>
+    <input id="loginPass" class="login-input" type="password" placeholder="••••••••" autocomplete="current-password">
+    <button id="btnLogin" class="btn btn-pri btn-block" style="margin-top:18px">Iniciar sesión</button>
+    <div id="loginErr" style="color:var(--red);font-size:12.5px;font-weight:600;margin-top:10px;text-align:center" class="hidden"></div>
+    <div class="login-hint"><b>Accesos de demostración</b>admin / admin123 (Administrador) · jperez / 123456 (Supervisor) · ccastro / 123456 (Consultor) · mruiz / 123456 (Trabajador)</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header class="app-header">
+    <h1 id="viewTitle">Inicio</h1>
+    <div class="header-actions">
+      <span id="netChip" class="net-chip" title="Estado de conexión a internet">● <span id="netChipTxt">Conectando…</span></span>
+      <span id="syncChip" class="sync-chip" title="Estado de sincronización">☁ Sin configurar</span>
+      <button id="btnSync" class="icon-btn" title="Sincronizar ahora">🔄</button>
+      <div class="header-user"><span id="userName">—</span><span id="userRole" class="role-badge">admin</span></div>
+      <button id="btnLogout" class="icon-btn" title="Salir">⏻</button>
+    </div>
+  </header>
+  <div id="syncBanner" class="sync-banner hidden"></div>
+
+  <main class="app-main" id="appMain">
+
+    <!-- DASHBOARD -->
+    <section class="view" id="view-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi k-pri"><div class="k-label">Bonificaciones</div><div class="k-value" id="kpiBonos">0</div><div class="k-trend" id="kpiBonosHoy">0 hoy</div></div>
+        <div class="kpi k-green"><div class="k-label">Monto total</div><div class="k-value" id="kpiMonto">S/ 0</div><div class="k-trend" id="kpiMontoHoy">S/ 0 hoy</div></div>
+        <div class="kpi k-amber"><div class="k-label">Trabajadores</div><div class="k-value" id="kpiTrabajadores">0</div><div class="k-trend">activos en plantilla</div></div>
+        <div class="kpi k-green"><div class="k-label">Bonificados</div><div class="k-value" id="kpiBonificados">0</div><div class="k-trend">registros de entrega</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Bonificaciones de los últimos 7 días <span class="sub">total: <b id="semanaTotal">S/ 0</b></span></div>
+        <div class="chart-box"><div class="bar-chart" id="chartSemana"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Por tipo de bonificación <span class="sub" id="tipoSub">—</span></div>
+        <div id="resumenTipos"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Últimas bonificaciones</div>
+        <div id="ultimosBonos"></div>
+      </div>
+    </section>
+
+    <!-- NUEVA BONIFICACIÓN -->
+    <section class="view" id="view-nueva">
+      <div class="card">
+        <div class="card-title">Nueva bonificación</div>
+        <div class="bono-form">
+          <div class="field">
+            <label id="lblSupervisor">Supervisor *</label>
+            <select id="nbSupervisor"></select>
+            <div class="hint" id="nbSupHint">Selecciona el supervisor responsable del equipo beneficiado.</div>
+          </div>
+          <div class="field">
+            <label>Tipo de bonificación *</label>
+            <select id="nbTipo"></select>
+          </div>
+          <div class="field">
+            <label>Monto por trabajador (S/) *</label>
+            <input id="nbMonto" type="number" inputmode="decimal" min="0.01" step="0.01" value="50" placeholder="0.00">
+          </div>
+          <div class="field full">
+            <label>Trabajadores beneficiados *</label>
+            <div class="worker-pick">
+              <div class="worker-pick-head">
+                <input id="nbSearch" placeholder="🔍 Buscar trabajador por nombre o código…">
+              </div>
+              <div class="select-all-row">
+                <label><input type="checkbox" id="nbSelectAll"> Seleccionar todos</label>
+                <button class="btn btn-ghost btn-sm" id="btnClearSel">Limpiar</button>
+              </div>
+              <div class="worker-list" id="nbWorkers"></div>
+            </div>
+          </div>
+          <div class="bono-resumen">
+            <div><div class="lbl">Seleccionados</div><div style="font-size:13px;font-weight:700" id="nbCountSel">0 trabajadores</div></div>
+            <div style="text-align:right"><div class="lbl">Total</div><div class="val" id="nbTotal">S/ 0.00</div></div>
+          </div>
+          <button class="btn btn-pri btn-block" id="btnCrearBono" style="padding:14px">✅ Registrar bonificación</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORIAL -->
+    <section class="view" id="view-historial">
+      <div class="card">
+        <div class="card-title">Historial de bonificaciones <span class="sub" id="histCount">0 resultados</span></div>
+        <div class="search-bar">
+          <select id="histTipoFilter"><option value="">Todos los tipos</option></select>
+          <input id="histSearch" placeholder="🔍 Buscar trabajador…">
+          <button class="btn btn-ghost" id="btnLimpiarHist" style="padding:0 13px" title="Limpiar filtros">✕</button>
+        </div>
+        <div class="date-filter" id="histDateFilter">
+          <button class="period-tab active" data-rg="hist" data-rf="todo">Todo</button>
+          <button class="period-tab" data-rg="hist" data-rf="hoy">Hoy</button>
+          <button class="period-tab" data-rg="hist" data-rf="ayer">Ayer</button>
+          <button class="period-tab" data-rg="hist" data-rf="7d">7 días</button>
+          <button class="period-tab" data-rg="hist" data-rf="mes">Mes</button>
+          <div class="date-inputs">
+            <input type="date" id="histDesde" title="Desde">
+            <span style="color:var(--muted);font-size:11.5px">→</span>
+            <input type="date" id="histHasta" title="Hasta">
+          </div>
+          <button class="btn btn-ghost btn-sm" id="btnLimpiarRangoHist" title="Quitar filtro de fechas">✕</button>
+        </div>
+        <div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" id="btnPlantillaBono" title="Descargar plantilla CSV de bonificaciones">📄 Plantilla</button>
+          <button class="btn btn-pri btn-sm" id="btnImportBono">⬆️ Importar</button>
+          <select id="exportFormato" title="Formato de exportación" style="padding:0 8px;border:1px solid var(--line);border-radius:8px;font-size:11.5px;font-weight:600;background:#fff;color:#33475B">
+            <option value="xlsx">Excel (.xlsx)</option>
+            <option value="csv">CSV</option>
+          </select>
+          <button class="btn btn-outline btn-sm" id="btnExportarBonos" title="Exportar las bonificaciones visibles (respeta filtros y rol)">⬇️ Exportar</button>
+        </div>
+        <div id="histTable"></div>
+      </div>
+    </section>
+
+    <!-- BONIFICADOS -->
+    <section class="view" id="view-bonificados">
+      <div class="card">
+        <div class="card-title">Trabajadores bonificados</div>
+        <div class="date-filter" id="bonifDateFilter">
+          <button class="period-tab active" data-rg="bonif" data-rf="todo">Todo</button>
+          <button class="period-tab" data-rg="bonif" data-rf="hoy">Hoy</button>
+          <button class="period-tab" data-rg="bonif" data-rf="ayer">Ayer</button>
+          <button class="period-tab" data-rg="bonif" data-rf="7d">7 días</button>
+          <button class="period-tab" data-rg="bonif" data-rf="mes">Mes</button>
+          <div class="date-inputs">
+            <input type="date" id="bonifDesde" title="Desde">
+            <span style="color:var(--muted);font-size:11.5px">→</span>
+            <input type="date" id="bonifHasta" title="Hasta">
+          </div>
+          <button class="btn btn-ghost btn-sm" id="btnLimpiarRangoBonif" title="Quitar filtro de fechas">✕</button>
+        </div>
+        <div class="search-bar">
+          <input id="bonifSearch" placeholder="🔍 Buscar por trabajador, bono o supervisor…">
+        </div>
+        <div id="bonifTable"></div>
+        <div style="margin-top:10px;font-size:11.5px;color:var(--muted);line-height:1.5">💡 <b>Administrador y Supervisor</b> pueden quitar a un trabajador de una bonificación con el botón <b>✕ Quitar</b>. El total se recalcula automáticamente y el cambio se sincroniza con la nube.</div>
+      </div>
+    </section>
+
+    <!-- REPORTES -->
+    <section class="view" id="view-reportes">
+      <div class="period-tabs" id="periodTabs">
+        <button class="period-tab active" data-p="hoy">Hoy</button>
+        <button class="period-tab" data-p="ayer">Ayer</button>
+        <button class="period-tab" data-p="semana">7 días</button>
+        <button class="period-tab" data-p="mes">Mes</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi k-pri"><div class="k-label">Bonificaciones</div><div class="k-value" id="repBonos">0</div></div>
+        <div class="kpi k-green"><div class="k-label">Monto total</div><div class="k-value" id="repMonto">S/ 0</div></div>
+        <div class="kpi k-amber"><div class="k-label">Promedio por bono</div><div class="k-value" id="repPromedio">S/ 0</div></div>
+        <div class="kpi k-red"><div class="k-label">Entregas</div><div class="k-value" id="repEntregas">0</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Bonificaciones por día <button class="btn btn-ghost btn-sm" id="btnExportCSV">⬇ CSV</button></div>
+        <div id="repTablaDia"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Montos por tipo</div>
+        <div id="repPorTipo"></div>
+      </div>
+    </section>
+
+    <!-- GESTIÓN -->
+    <section class="view" id="view-gestion">
+      <div class="gest-tabs" id="gestTabs">
+        <button class="gest-tab active" data-t="supervisores">👷 Supervisores</button>
+        <button class="gest-tab" data-t="trabajadores">👥 Trabajadores</button>
+        <button class="gest-tab" data-t="auditoria">📋 Auditoría</button>
+        <button class="gest-tab" data-t="config">⚙️ Configuración</button>
+        <button class="gest-tab" data-t="datos">💾 Datos</button>
+      </div>
+
+      <div class="gest-pane active" id="pane-supervisores">
+        <div class="card">
+          <div class="card-title">Supervisores</div>
+          <div class="search-bar" id="supBarra">
+            <input id="supSearch" placeholder="🔍 Buscar supervisor…">
+            <button class="btn btn-outline btn-sm" id="btnPlantillaSup" title="Descargar plantilla CSV">📄 Plantilla</button>
+            <button class="btn btn-pri btn-sm" id="btnImportSup">⬆️ Importar</button>
+          </div>
+          <div id="supList"></div>
+        </div>
+      </div>
+
+      <div class="gest-pane" id="pane-trabajadores">
+        <div class="card">
+          <div class="card-title">Trabajadores <button class="btn btn-pri btn-sm" id="btnNuevoTrabajador">➕ Añadir nuevo</button></div>
+          <div class="search-bar">
+            <input id="trabSearch" placeholder="🔍 Buscar trabajador…">
+            <select id="trabSupFilter"><option value="">Todos</option></select>
+          </div>
+          <div style="display:flex;gap:6px;margin:8px 0">
+            <button class="btn btn-outline btn-sm" id="btnPlantillaTrab" title="Descargar plantilla CSV">📄 Plantilla</button>
+            <button class="btn btn-pri btn-sm" id="btnImportTrab">⬆️ Importar</button>
+          </div>
+          <div id="trabList"></div>
+        </div>
+      </div>
+
+      <div class="gest-pane" id="pane-auditoria">
+        <div class="card">
+          <div class="card-title">Registro de auditoría <button class="btn btn-ghost btn-sm" id="btnExportAud">⬇ CSV</button></div>
+          <div class="search-bar"><input id="audSearch" placeholder="🔍 Buscar por usuario o acción…"></div>
+          <div id="audTable"></div>
+        </div>
+      </div>
+
+      <div class="gest-pane" id="pane-config">
+        <div class="card">
+          <div class="card-title">Configuración del sistema</div>
+          <div class="form-grid">
+            <div class="field full"><label>Nombre del sistema</label><input id="cfgNombre" placeholder="SIBA"></div>
+            <div class="field"><label>Moneda</label>
+              <select id="cfgMoneda">
+                <option value="S/ ">S/ — Sol (Perú)</option>
+                <option value="$ ">$ — Dólar</option>
+                <option value="Bs ">Bs — Boliviano</option>
+                <option value="Q ">Q — Quetzal</option>
+              </select>
+            </div>
+            <div class="field"><label>Empresa / Fundo</label><input id="cfgEmpresa" placeholder="Ej. Agrícola El Sol"></div>
+            <div class="field full"><label>Tipos de bonificación (separados por coma)</label><input id="cfgTipos" placeholder="Riego, Cosecha, …"></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-pri" id="btnGuardarConfig">💾 Guardar configuración</button></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Sincronización en la nube</div>
+          <div class="row-sub" style="margin-bottom:10px">Comparte bonificaciones, trabajadores, supervisores, usuarios y auditoría entre todos los equipos móviles mediante un backend central (Google Apps Script). La app funciona sin conexión y sincroniza automáticamente.</div>
+          <div class="form-grid">
+            <div class="field full"><label>URL del backend (Apps Script)</label><input id="syncUrl" placeholder="https://script.google.com/macros/s/…/exec"></div>
+            <div class="field full"><label>Token de acceso (opcional, debe coincidir con el del backend)</label><input id="syncToken" placeholder="siba-sync-2026"></div>
+          </div>
+          <div class="form-actions" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-pri btn-sm" id="btnGuardarSync">💾 Guardar configuración de sync</button>
+          </div>
+          <div id="syncStatus"></div>
+        </div>
+      </div>
+
+      <div class="gest-pane" id="pane-datos">
+        <div class="card">
+          <div class="list-row">
+            <div class="avatar a">📤</div>
+            <div class="row-main"><div class="row-title">Exportar respaldo (JSON)</div><div class="row-sub">Descarga todos los datos del sistema</div></div>
+            <button class="btn btn-outline btn-sm" id="btnExportBackup">Exportar</button>
+          </div>
+          <div class="list-row">
+            <div class="avatar a">📥</div>
+            <div class="row-main"><div class="row-title">Importar respaldo</div><div class="row-sub">Restaura datos desde un archivo JSON</div></div>
+            <button class="btn btn-outline btn-sm" id="btnImportBackup">Importar</button>
+          </div>
+          <div class="list-row">
+            <div class="avatar r">🗑️</div>
+            <div class="row-main"><div class="row-title">Restablecer datos de demostración</div><div class="row-sub">Borra todo y carga los datos de SIBA v13</div></div>
+            <button class="btn btn-danger btn-sm" id="btnResetDemo">Restablecer</button>
+          </div>
+          <div id="dbInfo" style="margin-top:10px;font-size:11.5px;color:var(--muted);text-align:center"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vista: Usuarios (solo admin) -->
+    <section class="view" id="view-usuarios">
+      <div class="card">
+        <div class="card-title">Usuarios del sistema <button class="btn btn-pri btn-sm" id="btnNuevoUsuario">+ Nuevo usuario</button></div>
+        <div class="search-bar">
+          <input id="userSearch" placeholder="🔍 Buscar por usuario, nombre o rol…">
+          <span id="userCount" class="search-count"></span>
+        </div>
+        <div id="usuariosViewList"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-view="dashboard"><span class="ico">📊</span>Inicio</button>
+    <button class="nav-item" data-view="nueva" data-role="Administrador,Supervisor"><span class="ico">➕</span>Nueva</button>
+    <button class="nav-item" data-view="historial"><span class="ico">📋</span>Historial</button>
+    <button class="nav-item" data-view="bonificados"><span class="ico">👥</span>Bonificados</button>
+    <button class="nav-item" data-view="reportes"><span class="ico">📈</span>Reportes</button>
+    <button class="nav-item" data-view="usuarios" data-role="Administrador"><span class="ico">👥</span>Usuarios</button>
+    <button class="nav-item" data-view="gestion" data-role="Administrador,Consultor,Consulta"><span class="ico">⚙️</span>Gestión</button>
+  </nav>
+
+  <button class="fab" id="fabMain" style="display:none">＋</button>
+</div>
+
+<input type="file" id="fileBackup" accept=".json,application/json" class="file-hidden">
+<input type="file" id="fileImportSup" accept=".csv,.xlsx,.xls" class="file-hidden">
+<input type="file" id="fileImportTrab" accept=".csv,.xlsx,.xls" class="file-hidden">
+<input type="file" id="fileImportBono" accept=".csv,.xlsx,.xls" class="file-hidden">
+<div id="toast"></div>
+
+<!-- MODAL: resumen de importación -->
+<div class="modal-back center hidden" id="modalImportBack">
+  <div class="modal">
+    <div class="modal-title"><span id="impTitulo">Resultado de importación</span><button class="modal-close" data-close="modalImportBack">✕</button></div>
+    <div id="impResumen"></div>
+    <div class="form-actions"><button class="btn btn-pri" data-close="modalImportBack">Aceptar</button></div>
+  </div>
+</div>
+
+<!-- MODAL: detalle de bonificación -->
+<div class="modal-back center hidden" id="modalBonoBack">
+  <div class="modal">
+    <div class="modal-title"><span>Detalle de bonificación</span><button class="modal-close" data-close="modalBonoBack">✕</button></div>
+    <div id="bonoDetail"></div>
+  </div>
+</div>
+
+<!-- MODAL: supervisor (CRUD) -->
+<div class="modal-back hidden" id="modalSupervisorBack">
+  <div class="modal">
+    <div class="modal-title"><span id="msTitle">Nuevo supervisor</span><button class="modal-close" data-close="modalSupervisorBack">✕</button></div>
+    <div class="form-grid">
+      <div class="field"><label>Código *</label><input id="msCodigo" placeholder="Ej. SUP010"></div>
+      <div class="field"><label>Nombre *</label><input id="msNombre" placeholder="Ej. Ana Torres"></div>
+      <div class="field full"><label>Área</label><input id="msArea" placeholder="Ej. Riego"></div>
+      <div class="field full"><label>Estado</label>
+        <select id="msEstado"><option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option></select>
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn btn-ghost" data-close="modalSupervisorBack">Cancelar</button><button class="btn btn-pri" id="btnGuardarSupervisor">💾 Guardar</button></div>
+  </div>
+</div>
+
+<!-- MODAL: trabajador (CRUD) -->
+<div class="modal-back hidden" id="modalTrabajadorBack">
+  <div class="modal">
+    <div class="modal-title"><span id="mtTitle">Nuevo trabajador</span><button class="modal-close" data-close="modalTrabajadorBack">✕</button></div>
+    <div class="form-grid">
+      <div class="field"><label>Código *</label><input id="mtCodigo" placeholder="Ej. TRAB010"></div>
+      <div class="field"><label>DNI</label><input id="mtDni" inputmode="numeric" maxlength="8" placeholder="8 dígitos"></div>
+      <div class="field"><label>Apellidos *</label><input id="mtApellidos" placeholder="Ej. Huamán Torres"></div>
+      <div class="field"><label>Nombres *</label><input id="mtNombres" placeholder="Ej. Pedro"></div>
+      <div class="field full"><label>Supervisor</label><select id="mtSupervisor"></select></div>
+      <div class="field full"><label>Estado</label>
+        <select id="mtEstado"><option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option></select>
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn btn-ghost" data-close="modalTrabajadorBack">Cancelar</button><button class="btn btn-pri" id="btnGuardarTrabajador">💾 Guardar</button></div>
+  </div>
+</div>
+
+<!-- MODAL: usuario (CRUD, solo admin) -->
+<div class="modal-back hidden" id="modalUsuarioBack">
+  <div class="modal">
+    <div class="modal-title"><span id="muTitle">Nuevo usuario</span><button class="modal-close" data-close="modalUsuarioBack">✕</button></div>
+    <div class="form-grid">
+      <div class="field full"><label>Nombre completo *</label><input id="muNombre" placeholder="Nombre del usuario"></div>
+      <div class="field"><label>Usuario *</label><input id="muUsuario" placeholder="usuario"></div>
+      <div class="field"><label>Contraseña *</label><input id="muPass" type="password" placeholder="••••••"></div>
+      <div class="field full"><label>Rol</label>
+        <select id="muRol">
+          <option value="Administrador">Administrador — acceso total</option>
+          <option value="Supervisor">Supervisor — solo su equipo</option>
+          <option value="Consultor">Consultor — consulta global (sin usuarios ni configuración)</option>
+          <option value="Consulta">Trabajador — solo consulta</option>
+        </select>
+      </div>
+      <div class="field full" id="muSupField"><label>Supervisor asociado (para rol Supervisor)</label><select id="muSupervisor"></select></div>
+      <div class="field full" id="muTrabField"><label>Trabajador vinculado (para rol Trabajador)</label><select id="muTrabajador"></select></div>
+      <div class="field full"><label>Estado</label>
+        <select id="muEstado">
+          <option value="ACTIVO">Activo</option>
+          <option value="INACTIVO">Inactivo</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn btn-ghost" data-close="modalUsuarioBack">Cancelar</button><button class="btn btn-pri" id="btnGuardarUsuario">Guardar</button></div>
+  </div>
+</div>
+
+<!-- MODAL: confirmación de eliminación de usuario -->
+<div class="modal-back center hidden" id="modalConfirmUsuarioBack">
+  <div class="modal" style="max-width:320px">
+    <div class="modal-title"><span>🗑️ Eliminar usuario</span><button class="modal-close" data-close="modalConfirmUsuarioBack">✕</button></div>
+    <p id="confirmUsuarioMsg" style="font-size:13.5px;color:var(--muted);line-height:1.5;margin:6px 0 16px"></p>
+    <div class="form-actions" style="margin:0">
+      <button class="btn btn-ghost" data-close="modalConfirmUsuarioBack">Cancelar</button>
+      <button class="btn btn-danger" id="btnConfirmEliminarUsuario">Sí, eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: usuarios (lista en Gestión > Config) -->
+<div class="modal-back center hidden" id="modalUsuariosBack">
+  <div class="modal">
+    <div class="modal-title"><span>Usuarios y roles</span><button class="modal-close" data-close="modalUsuariosBack">✕</button></div>
+    <div id="usuariosList"></div>
+  </div>
+</div>
+
+<!-- MODAL: mi equipo (supervisor) -->
+<div class="modal-back center hidden" id="modalEquipoBack">
+  <div class="modal">
+    <div class="modal-title"><span>Mi equipo</span><button class="modal-close" data-close="modalEquipoBack">✕</button></div>
+    <div id="equipoList"></div>
+  </div>
+</div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

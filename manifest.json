@@ -1,0 +1,19 @@
+{
+  "name": "SIBA — Bonificaciones Agrícolas",
+  "short_name": "SIBA",
+  "description": "Sistema Integral de Bonificaciones Agrícolas. Gestión de bonificaciones por equipo, trabajadores, reportes y auditoría. Funciona sin conexión con base de datos local. v23: añadir nuevo y quitar supervisores/trabajadores.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F2A1B",
+  "theme_color": "#13301F",
+  "lang": "es",
+  "categories": ["business", "productivity", "finance"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
